@@ -20,7 +20,8 @@ export default function Settings() {
     e.preventDefault();
     updateUser({ name, title, location, bio });
     setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    // brief confirmation, then back to the profile
+    setTimeout(() => navigate("/profile"), 600);
   };
 
   return (

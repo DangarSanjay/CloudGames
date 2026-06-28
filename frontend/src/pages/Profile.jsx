@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  Home, Gamepad2, User, Settings, Gem, ChevronRight, Pencil,
+  Home, Gamepad2, User, Settings, Pencil,
   Calendar, MapPin, Trophy, Clock, TrendingUp, CircleDot, Inbox,
 } from "lucide-react";
 import { useAuth } from "../auth.jsx";
@@ -47,7 +47,7 @@ export default function Profile() {
   return (
     <div className="grid lg:grid-cols-[220px_1fr] gap-6 pt-6">
       {/* sidebar */}
-      <aside className="space-y-4">
+      <aside>
         <nav className="space-y-1">
           {SIDEBAR.map(({ icon: Icon, label, to }) => (
             <Link
@@ -63,17 +63,6 @@ export default function Profile() {
             </Link>
           ))}
         </nav>
-
-        <div className="card p-4">
-          <div className="flex items-center gap-2 text-violet-300">
-            <Gem className="w-5 h-5" />
-            <span className="font-semibold text-slate-100">Go Premium</span>
-          </div>
-          <p className="mt-2 text-sm text-slate-400">Unlock exclusive benefits and enhanced gameplay.</p>
-          <button className="btn-primary mt-3 w-full justify-center !py-2 text-sm">
-            Upgrade Now <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
       </aside>
 
       {/* main */}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { UserRound, Search, Bell, ChevronDown, User, Settings, LogOut } from "lucide-react";
+import { UserRound, ChevronDown, User, Settings, LogOut } from "lucide-react";
 import Logo from "./Logo.jsx";
 import Avatar from "./Avatar.jsx";
 import { useAuth } from "../auth.jsx";
@@ -35,11 +35,7 @@ export default function Navbar() {
         </div>
 
         {isAuthed ? (
-          <div className="flex items-center gap-2">
-            <IconBtn icon={Search} label="Search" />
-            <IconBtn icon={Bell} label="Notifications" dot />
-            <ProfileMenu user={user} onSignOut={signOut} />
-          </div>
+          <ProfileMenu user={user} onSignOut={signOut} />
         ) : (
           <Link
             to="/signin"
@@ -51,18 +47,6 @@ export default function Navbar() {
         )}
       </nav>
     </header>
-  );
-}
-
-function IconBtn({ icon: Icon, label, dot }) {
-  return (
-    <button
-      aria-label={label}
-      className="relative grid place-items-center w-9 h-9 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-white/5 transition"
-    >
-      <Icon className="w-5 h-5" />
-      {dot && <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-fuchsia-500" />}
-    </button>
   );
 }
 
@@ -88,13 +72,13 @@ function ProfileMenu({ user, onSignOut }) {
     <div className="relative" ref={ref}>
       <button
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-white/5 transition"
+        className="flex items-center gap-1.5 rounded-lg px-1.5 py-1 hover:bg-white/5 transition"
       >
-        <Avatar name={user.name} size="md" online ring />
-        <span className="hidden sm:block text-sm font-medium text-slate-200 max-w-[8rem] truncate">
+        <Avatar name={user.name} size="sm" online />
+        <span className="hidden sm:block text-sm font-medium text-slate-300 max-w-[7rem] truncate">
           {user.name}
         </span>
-        <ChevronDown className={`w-4 h-4 text-slate-400 transition ${open ? "rotate-180" : ""}`} />
+        <ChevronDown className={`w-3.5 h-3.5 text-slate-500 transition ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && (
