@@ -1,0 +1,8 @@
+# Floors (not exact pins) so prebuilt wheels are picked for your Python version.
+fastapi>=0.111
+uvicorn[standard]>=0.30
+boto3>=1.34
+chess>=1.11
+pydantic>=2.7
+pytest>=8.2
+httpx>=0.27
