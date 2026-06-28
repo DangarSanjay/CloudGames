@@ -43,4 +43,12 @@
   .badge-players {
     @apply badge bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/20;
   }
+  .input {
+    @apply w-full rounded-xl bg-base/60 border border-line px-4 py-3 text-sm text-slate-100
+           placeholder:text-slate-500 outline-none transition
+           focus:border-brand-violet focus:ring-2 focus:ring-brand-violet/30;
+  }
+  .field-icon {
+    @apply absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none;
+  }
 }
