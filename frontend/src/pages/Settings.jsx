@@ -6,6 +6,7 @@ export default function Settings() {
   const { user, updateUser, signOut } = useAuth();
   const navigate = useNavigate();
   const [name, setName] = useState(user?.name || "");
+  const [title, setTitle] = useState(user?.title || "");
   const [location, setLocation] = useState(user?.location || "");
   const [bio, setBio] = useState(user?.bio || "");
   const [saved, setSaved] = useState(false);
@@ -17,7 +18,7 @@ export default function Settings() {
 
   const save = (e) => {
     e.preventDefault();
-    updateUser({ name, location, bio });
+    updateUser({ name, title, location, bio });
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };
@@ -29,6 +30,10 @@ export default function Settings() {
         <label className="block">
           <span className="text-sm font-medium text-slate-200">Display Name</span>
           <input className="input mt-2" value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <label className="block">
+          <span className="text-sm font-medium text-slate-200">Title</span>
+          <input className="input mt-2" placeholder="e.g. Cloud Gamer" value={title} onChange={(e) => setTitle(e.target.value)} />
         </label>
         <label className="block">
           <span className="text-sm font-medium text-slate-200">Location</span>

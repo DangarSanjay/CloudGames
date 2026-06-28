@@ -29,14 +29,24 @@ export function AuthProvider({ children }) {
       user,
       isAuthed: !!user,
       // `name` optional (used by Sign up); falls back to deriving from the email.
+      // Real fields only: joinedAt is the actual first sign-in time (preserved across
+      // sign-ins for the same email); title/location/bio start empty until the user
+      // sets them in Settings. Nothing is pre-filled with fake data.
       signIn: ({ email, name }) => {
+        let joinedAt = Date.now();
+        try {
+          const prev = JSON.parse(localStorage.getItem(STORAGE_KEY));
+          if (prev?.email === email && prev?.joinedAt) joinedAt = prev.joinedAt;
+        } catch {
+          /* ignore */
+        }
         const u = {
           email,
           name: name?.trim() || nameFromEmail(email),
-          title: "Cloud Gamer",
-          location: "San Francisco, CA",
-          joined: "May 2026",
-          bio: "Competitive by nature. Always up for a challenge.",
+          title: "",
+          location: "",
+          bio: "",
+          joinedAt,
         };
         setUser(u);
         return u;

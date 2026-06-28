@@ -1,26 +1,14 @@
+import { useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Home, Gamepad2, User, Settings, Gem, ChevronRight, Pencil,
-  Calendar, MapPin, Trophy, Clock, TrendingUp, CircleDot,
+  Calendar, MapPin, Trophy, Clock, TrendingUp, CircleDot, Inbox,
 } from "lucide-react";
 import { useAuth } from "../auth.jsx";
 import Avatar from "../components/Avatar.jsx";
-
-// Mock gameplay data (would come from the backend in a real build).
-const ACTIVITY = [
-  { game: "Connect Four", players: "2 Players", result: "Win", when: "2h ago", kind: "c4" },
-  { game: "Chess", players: "1 Player", result: "Win", when: "Yesterday", kind: "chess" },
-  { game: "Connect Four", players: "2 Players", result: "Loss", when: "2 days ago", kind: "c4" },
-  { game: "Chess", players: "1 Player", result: "Win", when: "3 days ago", kind: "chess" },
-  { game: "Connect Four", players: "2 Players", result: "Win", when: "5 days ago", kind: "c4" },
-];
-
-const STATS = [
-  { icon: Gamepad2, value: "32", label: "Sessions", tint: "text-violet-300 bg-violet-400/15" },
-  { icon: Trophy, value: "18", label: "Wins", tint: "text-amber-300 bg-amber-400/15" },
-  { icon: Clock, value: "12h 45m", label: "Play Time", tint: "text-sky-300 bg-sky-400/15" },
-  { icon: TrendingUp, value: "56%", label: "Win Rate", tint: "text-emerald-300 bg-emerald-400/15" },
-];
+import {
+  getActivity, computeStats, formatPlayTime, relativeTime, GAME_LABELS,
+} from "../activity.js";
 
 const SIDEBAR = [
   { icon: Home, label: "Home", to: "/" },
@@ -29,13 +17,32 @@ const SIDEBAR = [
   { icon: Settings, label: "Settings", to: "/settings" },
 ];
 
+function joinedLabel(joinedAt) {
+  if (!joinedAt) return null;
+  return new Date(joinedAt).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+}
+
 export default function Profile() {
   const { user } = useAuth();
   const navigate = useNavigate();
+
+  // Read this user's real gameplay history and derive everything from it.
+  const activity = useMemo(() => getActivity(user?.email), [user?.email]);
+  const stats = useMemo(() => computeStats(activity), [activity]);
+
   if (!user) {
     navigate("/signin");
     return null;
   }
+
+  const joined = joinedLabel(user.joinedAt);
+
+  const statCards = [
+    { icon: Gamepad2, value: String(stats.sessions), label: "Sessions", tint: "text-violet-300 bg-violet-400/15" },
+    { icon: Trophy, value: String(stats.wins), label: "Wins", tint: "text-amber-300 bg-amber-400/15" },
+    { icon: Clock, value: formatPlayTime(stats.playTimeMs), label: "Play Time", tint: "text-sky-300 bg-sky-400/15" },
+    { icon: TrendingUp, value: `${stats.winRate}%`, label: "Win Rate", tint: "text-emerald-300 bg-emerald-400/15" },
+  ];
 
   return (
     <div className="grid lg:grid-cols-[220px_1fr] gap-6 pt-6">
@@ -76,17 +83,27 @@ export default function Profile() {
           <Avatar name={user.name} size="lg" online ring />
           <div className="flex-1">
             <h1 className="text-3xl font-extrabold">{user.name}</h1>
-            <p className="text-slate-400">{user.title}</p>
+            {user.title && <p className="text-slate-400">{user.title}</p>}
             <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-400">
-              <span className="flex items-center gap-1.5"><Calendar className="w-4 h-4" /> Joined {user.joined}</span>
-              <span className="text-slate-600">•</span>
-              <span className="flex items-center gap-1.5"><MapPin className="w-4 h-4" /> {user.location}</span>
+              {joined && (
+                <span className="flex items-center gap-1.5"><Calendar className="w-4 h-4" /> Joined {joined}</span>
+              )}
+              {joined && user.location && <span className="text-slate-600">•</span>}
+              {user.location && (
+                <span className="flex items-center gap-1.5"><MapPin className="w-4 h-4" /> {user.location}</span>
+              )}
             </div>
-            <p className="mt-3 text-slate-300">{user.bio}</p>
+            {user.bio ? (
+              <p className="mt-3 text-slate-300">{user.bio}</p>
+            ) : (
+              <p className="mt-3 text-sm text-slate-500">
+                No bio yet. <Link to="/settings" className="text-violet-300 hover:text-violet-200">Add one in Settings</Link>.
+              </p>
+            )}
           </div>
-          <button className="btn-ghost !py-2 text-sm shrink-0">
+          <Link to="/settings" className="btn-ghost !py-2 text-sm shrink-0">
             <Pencil className="w-4 h-4" /> Edit Profile
-          </button>
+          </Link>
         </section>
 
         {/* activity + stats */}
@@ -95,30 +112,34 @@ export default function Profile() {
           <section className="card p-6">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-bold">Recent Activity</h2>
-              <button className="text-sm text-violet-300 hover:text-violet-200">View All</button>
             </div>
-            <ul className="mt-4 divide-y divide-line">
-              {ACTIVITY.map((a, i) => (
-                <li key={i} className="flex items-center gap-3 py-3">
-                  <GameDot kind={a.kind} />
-                  <div className="flex-1 min-w-0">
-                    <div className="font-semibold text-slate-100">{a.game}</div>
-                    <div className="text-xs text-slate-500">{a.players}</div>
-                  </div>
-                  <span className={`badge ${a.result === "Win" ? "bg-emerald-500/15 text-emerald-300" : "bg-rose-500/15 text-rose-300"}`}>
-                    {a.result}
-                  </span>
-                  <span className="text-sm text-slate-500 w-20 text-right">{a.when}</span>
-                </li>
-              ))}
-            </ul>
+
+            {activity.length === 0 ? (
+              <EmptyActivity />
+            ) : (
+              <ul className="mt-4 divide-y divide-line">
+                {activity.slice(0, 6).map((a, i) => (
+                  <li key={i} className="flex items-center gap-3 py-3">
+                    <GameDot type={a.game_type} />
+                    <div className="flex-1 min-w-0">
+                      <div className="font-semibold text-slate-100">{GAME_LABELS[a.game_type] || a.game_type}</div>
+                      <div className="text-xs text-slate-500">
+                        {a.players?.length === 2 ? "2 Players" : "1 Player"}
+                      </div>
+                    </div>
+                    <ResultBadge result={a.result} />
+                    <span className="text-sm text-slate-500 w-20 text-right">{relativeTime(a.at)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
 
           {/* statistics */}
           <section>
             <h2 className="text-xl font-bold mb-4">Statistics</h2>
             <div className="grid grid-cols-2 gap-4">
-              {STATS.map(({ icon: Icon, value, label, tint }) => (
+              {statCards.map(({ icon: Icon, value, label, tint }) => (
                 <div key={label} className="card p-4">
                   <span className={`grid place-items-center w-10 h-10 rounded-lg ${tint}`}>
                     <Icon className="w-5 h-5" />
@@ -131,15 +152,21 @@ export default function Profile() {
 
             <div className="card p-5 mt-4">
               <h3 className="font-bold">Favorite Game</h3>
-              <div className="mt-3 flex items-center gap-3">
-                <span className="grid place-items-center w-12 h-12 rounded-xl bg-violet-500/15 text-violet-300">
-                  <Gamepad2 className="w-6 h-6" />
-                </span>
-                <div>
-                  <div className="font-semibold text-slate-100">Connect Four</div>
-                  <div className="text-xs text-slate-500">18 Sessions · 67% Win Rate</div>
+              {stats.favorite ? (
+                <div className="mt-3 flex items-center gap-3">
+                  <span className="grid place-items-center w-12 h-12 rounded-xl bg-violet-500/15 text-violet-300">
+                    <Gamepad2 className="w-6 h-6" />
+                  </span>
+                  <div>
+                    <div className="font-semibold text-slate-100">{stats.favorite.label}</div>
+                    <div className="text-xs text-slate-500">
+                      {stats.favorite.sessions} Session{stats.favorite.sessions !== 1 ? "s" : ""} · {stats.favorite.winRate}% Win Rate
+                    </div>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <p className="mt-2 text-sm text-slate-500">Play a game to see your favorite.</p>
+              )}
             </div>
           </section>
         </div>
@@ -148,9 +175,36 @@ export default function Profile() {
   );
 }
 
-function GameDot({ kind }) {
-  if (kind === "chess") {
+function EmptyActivity() {
+  return (
+    <div className="mt-6 flex flex-col items-center text-center py-8">
+      <span className="grid place-items-center w-12 h-12 rounded-full bg-white/5 text-slate-400">
+        <Inbox className="w-6 h-6" />
+      </span>
+      <p className="mt-3 text-slate-400">No games played yet.</p>
+      <Link to="/games" className="btn-primary mt-4 !py-2 text-sm">
+        <Gamepad2 className="w-4 h-4" /> Play a game
+      </Link>
+    </div>
+  );
+}
+
+function ResultBadge({ result }) {
+  const styles = {
+    Win: "bg-emerald-500/15 text-emerald-300",
+    Loss: "bg-rose-500/15 text-rose-300",
+    Draw: "bg-slate-500/20 text-slate-300",
+  };
+  return <span className={`badge ${styles[result] || styles.Draw}`}>{result}</span>;
+}
+
+function GameDot({ type }) {
+  if (type === "chess") {
     return <span className="grid place-items-center w-9 h-9 rounded-full bg-zinc-800 text-amber-200 text-lg">♟</span>;
   }
-  return <span className="grid place-items-center w-9 h-9 rounded-full bg-rose-500/20"><CircleDot className="w-5 h-5 text-rose-400" /></span>;
+  return (
+    <span className="grid place-items-center w-9 h-9 rounded-full bg-rose-500/20">
+      <CircleDot className="w-5 h-5 text-rose-400" />
+    </span>
+  );
 }

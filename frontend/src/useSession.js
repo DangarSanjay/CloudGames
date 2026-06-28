@@ -3,13 +3,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
 import { POLL_MS } from "./config.js";
+import { useAuth } from "./auth.jsx";
+import { recordGame } from "./activity.js";
 
 export function useSession(gameType) {
+  const { user } = useAuth();
   const [session, setSession] = useState(null); // SessionState from backend
   const [seat, setSeat] = useState(null); // "player1" | "player2"
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const pollRef = useRef(null);
+  const startedAtRef = useRef(null); // when the current session began (for play time)
+  const recordedRef = useRef(new Set()); // session_ids already recorded to history
 
   const stopPolling = useCallback(() => {
     if (pollRef.current) {
@@ -37,12 +42,31 @@ export function useSession(gameType) {
     return stopPolling;
   }, [session?.session_id, session?.winner, refresh, stopPolling]);
 
+  // When a game finishes, record it once to the signed-in user's real history.
+  useEffect(() => {
+    if (!session?.session_id || session.winner === null || !seat) return;
+    if (recordedRef.current.has(session.session_id)) return;
+    recordedRef.current.add(session.session_id);
+
+    const result =
+      session.winner === "draw" ? "Draw" : session.winner === seat ? "Win" : "Loss";
+    const durationMs = startedAtRef.current ? Date.now() - startedAtRef.current : 0;
+    recordGame(user?.email, {
+      game_type: session.game_type,
+      result,
+      players: session.players,
+      durationMs,
+      at: Date.now(),
+    });
+  }, [session?.session_id, session?.winner, seat, user?.email]);
+
   const create = useCallback(
     async (p1, p2) => {
       setBusy(true);
       setError("");
       try {
         const s = await api.startSession(gameType, [p1 || "Player 1", p2 || "Player 2"]);
+        startedAtRef.current = Date.now();
         setSession(s);
         setSeat("player1"); // creator takes seat 1
       } catch (e) {
@@ -63,6 +87,7 @@ export function useSession(gameType) {
         if (s.game_type !== gameType) {
           throw new Error(`That session is a ${s.game_type} game, not ${gameType}.`);
         }
+        startedAtRef.current = Date.now();
         setSession(s);
         setSeat(chosenSeat);
       } catch (e) {
