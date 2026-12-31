@@ -1,5 +1,5 @@
 variable "aws_region" {
-  description = "AWS region to deploy into"
+  description = "AWS region where CloudGames infrastructure will be deployed"
   type        = string
   default     = "ap-south-1"
 }
