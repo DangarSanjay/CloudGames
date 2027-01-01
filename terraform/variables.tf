@@ -55,3 +55,4 @@ variable "vpc_id" {
   default     = ""
 }
 # Never hardcode secrets in Terraform files
+# Never hardcode secrets in Terraform files
