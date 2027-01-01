@@ -56,3 +56,8 @@ variable "vpc_id" {
 }
 # Never hardcode secrets in Terraform files
 # Never hardcode secrets in Terraform files
+
+variable "github_token" {
+  type      = string
+  sensitive = true
+}
