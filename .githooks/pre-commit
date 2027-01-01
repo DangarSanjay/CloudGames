@@ -1,0 +1,12 @@
+#!/bin/sh
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "ERROR: gitleaks is not installed. Commit blocked."
+  exit 1
+fi
+echo "Running gitleaks scan on staged changes..."
+if gitleaks git --pre-commit --staged --redact --verbose --no-banner; then
+  echo "PASSED: no secrets found."
+else
+  echo "FAILED: gitleaks blocked this commit. See the output above."
+  exit 1
+fi
